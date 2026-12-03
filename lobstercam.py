@@ -26,11 +26,12 @@ def load_rgba(path):
         img = np.zeros((100, 100, 4), dtype=np.uint8)
         img[:, :, 3] = 0  # Fully transparent
     else:
-        # Convert to RGBA if needed
+        # Add an alpha channel if needed. OpenCV loads images (and the camera
+        # frames they are blended onto) as BGR, so keep that channel order.
         if len(img.shape) == 2:
-            img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGBA)
+            img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGRA)
         elif img.shape[2] == 3:
-            img = cv2.cvtColor(img, cv2.COLOR_BGR2RGBA)
+            img = cv2.cvtColor(img, cv2.COLOR_BGR2BGRA)
         img[img[:, :, 3] == 0] = [255, 255, 255, 0]  # Make transparent areas white
     return img
 
