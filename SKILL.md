@@ -47,7 +47,7 @@ python3 lobstercam.py --no-claws
 
 ## Dependencies
 - `mediapipe==0.10.18` (face mesh + hand detection)
-- `opencv-python==4.9.0.80` (video processing)
+- `opencv-contrib-python==4.11.0.86` (video processing; the OpenCV build MediaPipe depends on)
 
 ## How It Works
 1. Opens webcam at 1920×1080 @ 30fps using MJPEG pixel format

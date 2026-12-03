@@ -100,7 +100,7 @@ Any transparent PNG works as an overlay. The bundled ones are `lobster_overlay.p
 | Package | Version | Purpose |
 |---------|---------|---------|
 | `mediapipe` | 0.10.18 | Face mesh + hand detection |
-| `opencv-python` | 4.9.0.80 | Video capture & image processing |
+| `opencv-contrib-python` | 4.11.0.86 | Video capture & image processing (the OpenCV build MediaPipe depends on; don't also install `opencv-python`) |
 
 ## Install on OpenClaw
 
