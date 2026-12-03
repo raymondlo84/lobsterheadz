@@ -6,6 +6,7 @@ import mediapipe as mp
 import math
 import numpy as np
 import os
+import sys
 import argparse
 
 mp_face = mp.solutions.face_mesh
@@ -16,6 +17,22 @@ mp_draw = mp.solutions.drawing_utils
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 LOBSTER_PATH = os.path.join(SCRIPT_DIR, "lobster_overlay.png")
 CLAW_PATH = os.path.join(SCRIPT_DIR, "lobster_claw.png")
+
+# V4L2 and /dev/videoN paths only exist on Linux. Elsewhere let OpenCV pick
+# the native backend (MSMF/DirectShow on Windows, AVFoundation on macOS).
+IS_LINUX = sys.platform.startswith("linux")
+CAMERA_BACKEND = cv2.CAP_V4L2 if IS_LINUX else cv2.CAP_ANY
+DEFAULT_CAMERA = "/dev/video0" if IS_LINUX else "0"
+FALLBACK_CAMERA = "/dev/video2" if IS_LINUX else None
+
+
+def camera_source(value):
+    """Map a --camera value to what cv2.VideoCapture expects.
+
+    Digits are a device index (int); anything else is a device path or URL.
+    OpenCV treats every string as a path, so "1" must become 1.
+    """
+    return int(value) if value.isdigit() else value
 
 
 def load_rgba(path):
@@ -203,7 +220,8 @@ def draw_claw_on_hand(frame, hand_landmarks, h, w, time_offset, overlay, hand_in
 
 def parse_args():
     parser = argparse.ArgumentParser(description="LobsterHeadz 🦞 - Put lobsters on people's heads and claws on their hands")
-    parser.add_argument("--camera", type=str, default="/dev/video0", help="Camera device index or path (default: /dev/video0)")
+    parser.add_argument("--camera", type=str, default=DEFAULT_CAMERA,
+                        help=f"Camera device index (e.g. 1) or path (default: {DEFAULT_CAMERA})")
     parser.add_argument("--image", type=str, default=None, help="Path to overlay image (overrides default)")
     parser.add_argument("--claw-image", type=str, default=None, help="Path to claw overlay image (overrides bundled lobster_claw.png)")
     parser.add_argument("--no-claws", action="store_true", help="Disable hand tracking and claw overlay")
@@ -222,15 +240,18 @@ def main():
     claw_path = args.claw_image if args.claw_image else CLAW_PATH
     claw_img = None if args.no_claws else load_rgba(claw_path)
 
-    # Try the specified camera first, fall back to /dev/video2 if it fails
-    cap = cv2.VideoCapture(args.camera, cv2.CAP_V4L2)
+    # Try the specified camera first; on Linux fall back to /dev/video2 if it fails
+    cap = cv2.VideoCapture(camera_source(args.camera), CAMERA_BACKEND)
     if not cap.isOpened():
-        print(f"Warning: Could not open {args.camera}, trying /dev/video2")
-        cap = cv2.VideoCapture('/dev/video2', cv2.CAP_V4L2)
-        if not cap.isOpened():
-            print("Error: Could not open camera /dev/video2.")
+        if FALLBACK_CAMERA is None:
+            print(f"Error: Could not open camera {args.camera}.")
             return
-        args.camera = '/dev/video2'
+        print(f"Warning: Could not open {args.camera}, trying {FALLBACK_CAMERA}")
+        cap = cv2.VideoCapture(FALLBACK_CAMERA, CAMERA_BACKEND)
+        if not cap.isOpened():
+            print(f"Error: Could not open camera {FALLBACK_CAMERA}.")
+            return
+        args.camera = FALLBACK_CAMERA
 
     # Set MJPG + requested resolution (must be done right after open; the
     # driver only exposes 1080p30 in MJPG mode, not raw YUV)

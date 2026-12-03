@@ -24,7 +24,7 @@ Face- and hand-tracking webcam app that overlays two bouncy lobster images on pe
 
 - Python 3.9+
 - A webcam (any OpenCV-compatible camera)
-- Linux (tested on Ubuntu/Jetson), should work on macOS/Windows too
+- Linux (tested on Ubuntu/Jetson), macOS or Windows
 
 ### Setup
 
@@ -60,13 +60,20 @@ DISPLAY=:1 python3 lobstercam.py --no-claws
 DISPLAY=:1 python3 lobstercam.py --camera 2 --image overlays/cat.png --width 1920 --height 1080
 ```
 
+On Windows and macOS, drop the `DISPLAY=:1` prefix and use `python` if that's
+how Python is installed there; the default camera is index `0`:
+
+```bash
+python lobstercam.py --camera 1
+```
+
 Press **Q** in the camera window to quit.
 
 ## Options
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--camera` | `/dev/video0` | Camera device index or path |
+| `--camera` | `/dev/video0` (Linux), `0` (Windows/macOS) | Camera device index (e.g. `1`) or path |
 | `--image` | bundled overlay | Path to overlay PNG image (lobsters on heads) |
 | `--claw-image` | bundled claw | Path to claw overlay PNG (claws on hands) |
 | `--no-claws` | off | Disable hand tracking and the claw overlay |
