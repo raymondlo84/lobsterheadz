@@ -84,9 +84,10 @@ def estimate_face_size(face_landmarks):
 def estimate_hand_center(hand_landmarks, w, h):
     """Estimate the center of a hand and its length in pixels."""
     lm = hand_landmarks.landmark
-    wrist = (lm[0].x, lm[0].y)        # wrist
-    mid_mcp = (lm[9].x, lm[9].y)      # middle finger base (palm center)
-    mid_tip = (lm[15].x, lm[15].y)    # middle finger tip
+    hl = mp_hands.HandLandmark
+    wrist = (lm[hl.WRIST].x, lm[hl.WRIST].y)
+    mid_mcp = (lm[hl.MIDDLE_FINGER_MCP].x, lm[hl.MIDDLE_FINGER_MCP].y)  # palm center
+    mid_tip = (lm[hl.MIDDLE_FINGER_TIP].x, lm[hl.MIDDLE_FINGER_TIP].y)
 
     # Center between wrist and palm
     center_x = (wrist[0] + mid_mcp[0]) / 2
@@ -183,10 +184,12 @@ def draw_claw_on_hand(frame, hand_landmarks, h, w, time_offset, overlay, hand_in
 
     # Rotate the claw so its pincer points along the hand's finger
     # direction (wrist -> middle-finger tip) instead of staying upright.
+    # Landmarks are normalized separately by width and height, so scale back
+    # to pixels before taking the angle or it skews on non-square frames.
     lm = hand_landmarks.landmark
-    wrist = lm[0]
-    mid_tip = lm[15]
-    hand_angle = math.degrees(math.atan2(mid_tip.y - wrist.y, mid_tip.x - wrist.x))
+    wrist = lm[mp_hands.HandLandmark.WRIST]
+    mid_tip = lm[mp_hands.HandLandmark.MIDDLE_FINGER_TIP]
+    hand_angle = math.degrees(math.atan2((mid_tip.y - wrist.y) * h, (mid_tip.x - wrist.x) * w))
     # The asset's pincer points up (image angle -90 deg); positive OpenCV
     # angles rotate counter-clockwise on screen, hence the sign flip.
     rotation = -90.0 - hand_angle
