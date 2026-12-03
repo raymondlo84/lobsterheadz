@@ -153,9 +153,12 @@ def draw_lobster_on_head(frame, face_landmarks, h, w, time_offset, overlay):
     """Draw TWO lobster images on top of the person's head."""
     px, py, brow_dist = estimate_top_of_head(face_landmarks, w, h)
 
-    # Scale lobster based on face size (1.25x for a chunkier look)
+    # Scale lobster based on face size (1.25x for a chunkier look). face_width
+    # is a fraction of the frame, so also scale by the frame width (relative to
+    # the 1920px these numbers were tuned at) to keep the lobster the same size
+    # relative to the head at any --width.
     face_width, face_height = estimate_face_size(face_landmarks)
-    scale = max(0.3, min(1.5, face_width * 2)) * 1.25
+    scale = max(0.3, min(1.5, face_width * 2)) * 1.25 * (w / 1920.0)
 
     # Add a subtle bounce animation
     bounce = math.sin(time_offset * 3.0) * 5
